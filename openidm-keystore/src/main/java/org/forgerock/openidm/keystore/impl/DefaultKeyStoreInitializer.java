@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
- * Portions Copyright 2020-2021 Wren Security
+ * Portions Copyright 2020-2026 Wren Security
  */
 package org.forgerock.openidm.keystore.impl;
 
@@ -107,7 +107,7 @@ class DefaultKeyStoreInitializer implements KeyStoreInitializer {
             if (selfserviceCert == null) {
                 // initialize self-service certificate
                 final Pair<X509Certificate, PrivateKey> pair = CertUtil.generateCertificate(SELF_SERVICE_CERT_ALIAS,
-                        "OpenIDM Self Service Certificate", "None", "None", "None", "None",
+                        "OpenIDM Self Service Certificate", "None", "None", null, "None",
                         DEFAULT_ALGORITHM, DEFAULT_KEY_SIZE, DEFAULT_SIGNATURE_ALGORITHM, null, null);
                 final Certificate cert = pair.getKey();
                 final PrivateKey key = pair.getValue();
@@ -145,7 +145,7 @@ class DefaultKeyStoreInitializer implements KeyStoreInitializer {
                 logger.debug("Cant generate https cert since it already exists in the keystore or truststore");
             } else {
                 final Pair<X509Certificate, PrivateKey> pair = CertUtil.generateCertificate("localhost",
-                        "OpenIDM Self-Signed Certificate", "None", "None", "None", "None",
+                        "OpenIDM Self-Signed Certificate", "None", "None", null, "None",
                         DEFAULT_ALGORITHM, DEFAULT_KEY_SIZE, DEFAULT_SIGNATURE_ALGORITHM, null, null);
                 final Certificate cert = pair.getKey();
                 final PrivateKey key = pair.getValue();

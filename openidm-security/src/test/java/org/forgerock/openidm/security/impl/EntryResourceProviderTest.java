@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
- * Portions Copyright 2018 Wren Security.
+ * Portions Copyright 2018-2026 Wren Security.
  */
 
 package org.forgerock.openidm.security.impl;
@@ -320,7 +320,7 @@ public class EntryResourceProviderTest {
         @Override
         protected void storeEntry(JsonValue value, String alias) throws Exception {
             Pair<X509Certificate, PrivateKey> pair = generateCertificate("localhost",
-                    "OpenIDM Self-Signed Certificate", "None", "None", "None", "None",
+                    "OpenIDM Self-Signed Certificate", "None", "None", null, "None",
                     DEFAULT_ALGORITHM, DEFAULT_KEY_SIZE, DEFAULT_SIGNATURE_ALGORITHM, null, null);
             Certificate cert = pair.getKey();
             PrivateKey key = pair.getValue();

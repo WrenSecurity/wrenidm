@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2014-2016 ForgeRock AS.
- * Portions Copyright 2018 Wren Security.
+ * Portions Copyright 2018-2026 Wren Security.
  */
 
 package org.forgerock.openidm.security.impl;
@@ -31,10 +31,14 @@ import java.security.cert.Certificate;
 import java.util.HashMap;
 import java.util.Map;
 import org.assertj.core.api.Assertions;
+import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x500.style.BCStyle;
+import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.forgerock.json.JsonValue;
 import org.forgerock.json.resource.ActionRequest;
 import org.forgerock.json.resource.ActionResponse;
+import org.forgerock.json.resource.BadRequestException;
 import org.forgerock.json.resource.Requests;
 import org.forgerock.json.resource.ResourceException;
 import org.forgerock.json.resource.test.assertj.AssertJActionResponseAssert;
@@ -44,6 +48,7 @@ import org.forgerock.openidm.crypto.impl.CryptoServiceImpl;
 import org.forgerock.openidm.keystore.KeyStoreManagementService;
 import org.forgerock.openidm.keystore.KeyStoreService;
 import org.forgerock.openidm.keystore.impl.KeyStoreServiceImpl;
+import org.forgerock.openidm.util.CertUtil;
 import org.forgerock.openidm.util.DateUtil;
 import org.forgerock.services.context.RootContext;
 import org.forgerock.util.encode.Base64;
@@ -115,6 +120,71 @@ public class KeystoreResourceProviderTest {
         AssertJJsonValueAssert.assertThat(content).doesNotContain("privateKey");
         AssertJJsonValueAssert.assertThat(content).hasObject("publicKey");
         AssertJJsonValueAssert.assertThat(content).hasString("csr");
+    }
+
+    @Test
+    public void testActionGenerateCSRWithCountry() throws Exception {
+        createKeyStores();
+        final KeyStoreServiceImpl keyStoreService = new KeyStoreServiceImpl();
+        keyStoreService.activate(null);
+        final KeystoreResourceProvider keystoreResourceProvider = createKeyStoreResourceProvider(keyStoreService);
+        ActionRequest actionRequest = Requests.newActionRequest("", KeystoreResourceProvider.ACTION_GENERATE_CSR);
+        actionRequest.setContent(
+                json(object(
+                        field("alias", TEST_CERT_ALIAS),
+                        field("CN", "wrenidm-csr"),
+                        field("C", "CZ")
+                )));
+
+        final Promise<ActionResponse, ResourceException> result =
+                keystoreResourceProvider.actionInstance(new RootContext(), actionRequest);
+
+        AssertJActionResponseAssert.assertThat(result).succeeded();
+        final PKCS10CertificationRequest csr = CertUtil.fromPem(result.get().getJsonContent().get("csr").asString());
+        final X500Name subject = csr.getSubject();
+        Assertions.assertThat(subject.getRDNs(BCStyle.C)).hasSize(1);
+        Assertions.assertThat(subject.getRDNs(BCStyle.C)[0].getFirst().getValue().toString()).isEqualTo("CZ");
+    }
+
+    @Test
+    public void testActionGenerateCSRWithoutCountry() throws Exception {
+        createKeyStores();
+        final KeyStoreServiceImpl keyStoreService = new KeyStoreServiceImpl();
+        keyStoreService.activate(null);
+        final KeystoreResourceProvider keystoreResourceProvider = createKeyStoreResourceProvider(keyStoreService);
+        ActionRequest actionRequest = Requests.newActionRequest("", KeystoreResourceProvider.ACTION_GENERATE_CSR);
+        actionRequest.setContent(
+                json(object(
+                        field("alias", TEST_CERT_ALIAS),
+                        field("CN", "wrenidm-csr")
+                )));
+
+        final Promise<ActionResponse, ResourceException> result =
+                keystoreResourceProvider.actionInstance(new RootContext(), actionRequest);
+
+        AssertJActionResponseAssert.assertThat(result).succeeded();
+        final PKCS10CertificationRequest csr = CertUtil.fromPem(result.get().getJsonContent().get("csr").asString());
+        Assertions.assertThat(csr.getSubject().getRDNs(BCStyle.C)).isEmpty();
+    }
+
+    @Test
+    public void testActionGenerateCSRWithInvalidCountry() throws Exception {
+        createKeyStores();
+        final KeyStoreServiceImpl keyStoreService = new KeyStoreServiceImpl();
+        keyStoreService.activate(null);
+        final KeystoreResourceProvider keystoreResourceProvider = createKeyStoreResourceProvider(keyStoreService);
+        ActionRequest actionRequest = Requests.newActionRequest("", KeystoreResourceProvider.ACTION_GENERATE_CSR);
+        actionRequest.setContent(
+                json(object(
+                        field("alias", TEST_CERT_ALIAS),
+                        field("CN", "wrenidm-csr"),
+                        field("C", "None")
+                )));
+
+        final Promise<ActionResponse, ResourceException> result =
+                keystoreResourceProvider.actionInstance(new RootContext(), actionRequest);
+
+        assertThat(result).failedWithException().isInstanceOf(BadRequestException.class);
     }
 
     @Test
