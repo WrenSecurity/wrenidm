@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2013-2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 
 package org.forgerock.openidm.security.impl;
@@ -127,6 +128,8 @@ public class KeystoreResourceProvider extends SecurityResourceProvider implement
             }
         } catch (JsonValueException e) {
             return new BadRequestException(e.getMessage(), e).asPromise();
+        } catch (ResourceException e) {
+            return e.asPromise();
         } catch (Exception e) {
             return new InternalServerErrorException(e).asPromise();
         }

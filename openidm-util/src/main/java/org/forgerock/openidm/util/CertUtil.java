@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.forgerock.openidm.util;
 
@@ -27,6 +28,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import org.apache.commons.lang3.tuple.Pair;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.bouncycastle.asn1.x500.style.BCStyle;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
@@ -66,7 +68,7 @@ public class CertUtil {
     public static Pair<X509Certificate, PrivateKey> generateCertificate(String commonName,
             String algorithm, int keySize, String signatureAlgorithm, String validFrom,
             String validTo) throws Exception {
-        return generateCertificate(commonName, "None", "None", "None", "None", "None",
+        return generateCertificate(commonName, "None", "None", "None", null, "None",
                 algorithm, keySize, signatureAlgorithm, validFrom, validTo);
     }
 
@@ -78,7 +80,7 @@ public class CertUtil {
      * @param organization the subject's organization name
      * @param organizationUnit the subject's organization unit name
      * @param stateOrProvince the subject's state or province
-     * @param country the subject's country code
+     * @param country the subject's two-letter country code, or {@code null} to omit it
      * @param locality the subject's locality
      * @param algorithm the algorithm to use
      * @param keySize the keysize to use
@@ -99,12 +101,12 @@ public class CertUtil {
 
         // Generate self-signed certificate
         X500NameBuilder builder = new X500NameBuilder(BCStyle.INSTANCE);
-        builder.addRDN(BCStyle.C, country);
-        builder.addRDN(BCStyle.ST, stateOrProvince);
-        builder.addRDN(BCStyle.L, locality);
-        builder.addRDN(BCStyle.OU, organizationUnit);
-        builder.addRDN(BCStyle.O, organization);
-        builder.addRDN(BCStyle.CN, commonName);
+        addRDN(builder, BCStyle.C, country);
+        addRDN(builder, BCStyle.ST, stateOrProvince);
+        addRDN(builder, BCStyle.L, locality);
+        addRDN(builder, BCStyle.OU, organizationUnit);
+        addRDN(builder, BCStyle.O, organization);
+        addRDN(builder, BCStyle.CN, commonName);
 
         Date notBefore;
         Date notAfter;
@@ -146,6 +148,12 @@ public class CertUtil {
         cert.verify(cert.getPublicKey());
 
         return Pair.of(cert, keyPair.getPrivate());
+    }
+
+    private static void addRDN(X500NameBuilder builder, ASN1ObjectIdentifier attribute, String value) {
+        if (value != null) {
+            builder.addRDN(attribute, value);
+        }
     }
 
     /**

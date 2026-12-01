@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2013-2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 
 package org.forgerock.openidm.security.impl;
@@ -29,6 +30,7 @@ import java.security.cert.X509Certificate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.apache.commons.lang3.tuple.Pair;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.x500.RDN;
@@ -65,6 +67,8 @@ public class SecurityResourceProvider {
 
     public static final String ACTION_GENERATE_CERT = "generateCert";
     public static final String ACTION_GENERATE_CSR = "generateCSR";
+
+    private static final Pattern COUNTRY_CODE_PATTERN = Pattern.compile("[A-Za-z]{2}");
 
     public static final String DEFAULT_SIGNATURE_ALGORITHM = "SHA512WithRSAEncryption";
     public static final String DEFAULT_ALGORITHM = "RSA";
@@ -165,6 +169,7 @@ public class SecurityResourceProvider {
      * @param keySize
      * @param params
      * @return
+     * @throws BadRequestException if the country (C) is not a two-letter code
      * @throws Exception
      */
     protected Pair<PKCS10CertificationRequest, PrivateKey> generateCSR(String alias, String algorithm,
@@ -177,7 +182,13 @@ public class SecurityResourceProvider {
         sb.append(", O=").append(params.get("O").defaultTo("None").asString().replaceAll(",", "\\\\,"));
         sb.append(", L=").append(params.get("L").defaultTo("None").asString().replaceAll(",", "\\\\,"));
         sb.append(", ST=").append(params.get("ST").defaultTo("None").asString().replaceAll(",", "\\\\,"));
-        sb.append(", C=").append(params.get("C").defaultTo("None").asString().replaceAll(",", "\\\\,"));
+        String country = params.get("C").asString();
+        if (country != null) {
+            if (!COUNTRY_CODE_PATTERN.matcher(country).matches()) {
+                throw new BadRequestException("Country (C) must be a two-letter ISO 3166-1 code");
+            }
+            sb.append(", C=").append(country);
+        }
 
         // Create the principle subject name
         X500Name subjectName = new X500Name(sb.toString());
