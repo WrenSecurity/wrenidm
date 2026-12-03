@@ -86,43 +86,35 @@ You can also run Wren:IDM in a Docker container. Official Wren:IDM Docker images
 
 ### Software Bill of Materials (SBOM)
 
-Each release provides CycloneDX SBOMs signed as [GitHub artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations). The attestations can be verified with [GitHub CLI](https://cli.github.com/). In the examples below, set `VERSION` to the release version (e.g. `export VERSION=7.2.0`).
+Each release provides signed SBOMs. In the examples below, set `VERSION` to the release version (e.g. `export VERSION=7.2.0`).
 
-**Maven dependencies**
+**Binary release**
 
-The SBOM of the Maven dependencies (`sbom-source-deps.cdx.json`) is attached to the GitHub release and as an attestation to the binary release (`wrenidm-${VERSION}.zip`). Download the ZIP from the GitHub release, verify the attestation and save the signed SBOM with:
+The CycloneDX SBOM of `wrenidm-${VERSION}.zip` is published in the [Wren Security Maven repository](https://wrensecurity.jfrog.io/wrensecurity/releases/org/wrensecurity/wrenidm/) and signed with the Wren Security PGP key:
 
 ```
-$ gh attestation verify wrenidm-${VERSION}.zip \
-    -R WrenSecurity/wrenidm \
-    --predicate-type https://cyclonedx.org/bom \
-    --format json --jq '.[0].verificationResult.statement.predicate' \
-    > sbom-source-deps.cdx.json
+$ curl -fLO https://wrensecurity.jfrog.io/wrensecurity/releases/org/wrensecurity/wrenidm/openidm-zip/${VERSION}/openidm-zip-${VERSION}-cyclonedx.json
+$ curl -fLO https://wrensecurity.jfrog.io/wrensecurity/releases/org/wrensecurity/wrenidm/openidm-zip/${VERSION}/openidm-zip-${VERSION}-cyclonedx.json.asc
+$ gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 55D6ADA28F5796F73ED4F8410E17DF45C081F89B
+$ gpg --verify openidm-zip-${VERSION}-cyclonedx.json.asc openidm-zip-${VERSION}-cyclonedx.json
 ```
 
 **Docker image**
 
-The SBOMs of the Docker image are attached as attestations to each platform-specific image (`linux/amd64` and `linux/arm64`). The attestations are stored in GitHub and in Docker Hub.
-
-The following example is for the `linux/amd64` image. First, get the digest of the platform-specific image:
+The SPDX SBOM of each platform-specific image is stored in Docker Hub as an attestation signed with [Sigstore](https://www.sigstore.dev/). Save the SBOM of the `linux/amd64` image and verify its signature with [Cosign](https://docs.sigstore.dev/cosign/):
 
 ```
-$ PLATFORM_DIGEST=$(docker buildx imagetools inspect wrensecurity/wrenidm:${VERSION} --raw \
-    | jq -r '.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64") | .digest')
+$ docker buildx imagetools inspect wrensecurity/wrenidm:${VERSION} \
+    --format '{{ json (index .SBOM "linux/amd64").SPDX }}' > wrenidm-${VERSION}-docker-amd64.spdx.json
+$ ATTESTATION_DIGEST=$(docker buildx imagetools inspect wrensecurity/wrenidm:${VERSION} --raw | jq -r \
+    '(.manifests[] | select(.platform.architecture == "amd64") | .digest) as $d
+     | .manifests[] | select(.annotations["vnd.docker.reference.digest"] == $d) | .digest')
+$ cosign verify \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity-regexp '^https://github.com/docker/github-builder/\.github/workflows/build\.yml@' \
+    --certificate-github-workflow-repository WrenSecurity/wrenidm \
+    docker.io/wrensecurity/wrenidm@${ATTESTATION_DIGEST}
 ```
-
-Then verify the attestation and save the signed SBOM with:
-
-```
-$ gh attestation verify \
-    oci://docker.io/wrensecurity/wrenidm@${PLATFORM_DIGEST} \
-    -R WrenSecurity/wrenidm \
-    --predicate-type https://cyclonedx.org/bom \
-    --format json --jq '.[0].verificationResult.statement.predicate' \
-    > sbom-docker-image-amd64.cdx.json
-```
-
-The command fails if the attestation cannot be verified. Add `--bundle-from-oci` to fetch the attestation from Docker Hub instead of GitHub.
 
 ## Documentation
 
