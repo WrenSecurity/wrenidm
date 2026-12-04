@@ -100,6 +100,13 @@
             <artifactId>flowable5-compatibility</artifactId>
             <version>${flowable.version}</version>
             <scope>provided</scope>
+
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework</groupId>
+                    <artifactId>spring-beans</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>
