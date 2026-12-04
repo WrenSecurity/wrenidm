@@ -447,7 +447,7 @@
         <dependency>
             <groupId>org.eclipse.jetty.ee10</groupId>
             <artifactId>jetty-ee10-servlets</artifactId>
-            <version>12.0.30</version>
+            <version>12.1.14</version>
         </dependency>
 
         <!-- Pax Swissbox (used by openidm-script for bundle watching) -->
@@ -675,6 +675,13 @@
             <groupId>com.github.cverges</groupId>
             <artifactId>expect4j</artifactId>
             <version>1.9</version>
+
+            <exclusions>
+                <exclusion>
+                    <groupId>commons-net</groupId>
+                    <artifactId>commons-net</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>
