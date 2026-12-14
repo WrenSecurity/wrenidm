@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 var base64 = Packages.org.forgerock.util.encode.Base64url,
     id_token = (httpRequest.getHeaders().getFirst('authToken').toString()+""),
@@ -57,9 +58,12 @@ if (security.authenticationId === "amadmin") {
     };
 } else if (security.authorization.component !== "managed/user") {
     var _ = require('lib/lodash'),
-       managedUser = openidm.query("managed/user", { '_queryFilter' : '/userName eq "' + security.authenticationId  + '"' }, ["*","authzRoles"]);
+       escapeFilterValue = require('escapeFilterValue'),
+       managedUser = openidm.query("managed/user", {
+           '_queryFilter' : '/userName eq "' + escapeFilterValue(security.authenticationId) + '"'
+       }, ["*","authzRoles"]);
 
-    if (managedUser.result.length === 0) {
+    if (managedUser.result.length !== 1) {
         throw {
             "code" : 401,
             "message" : "Access denied, managed/user entry is not found"

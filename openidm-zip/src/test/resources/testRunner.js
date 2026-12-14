@@ -24,7 +24,8 @@
   "temporalConstraintsTest",
   "conditionalRolesTest",
   "managedPatchHelperTest",
-  "policyTest"]
+  "policyTest",
+  "escapeFilterValueTest"]
     .forEach(function (module) {
         require (module).test();
     });

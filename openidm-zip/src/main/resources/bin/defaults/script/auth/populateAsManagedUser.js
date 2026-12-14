@@ -39,6 +39,7 @@
     logger.debug("Augment context for: {}", security.authenticationId);
 
     var _ = require("lib/lodash"),
+        escapeFilterValue = require("escapeFilterValue"),
         userDetail,
         resource = properties.queryOnResource,
         propertyMapping = properties.propertyMapping,
@@ -47,9 +48,11 @@
         managedUser;
 
 
-    managedUser = openidm.query("managed/user", { '_queryFilter' : '/userName eq "' + security.authenticationId  + '"' }, ["*","authzRoles"]);
+    managedUser = openidm.query("managed/user", {
+        '_queryFilter' : '/userName eq "' + escapeFilterValue(security.authenticationId) + '"'
+    }, ["*","authzRoles"]);
 
-    if (managedUser.result.length === 0) {
+    if (managedUser.result.length !== 1) {
         throw {
             "code" : 401,
             "message" : "Access denied, managed/user entry is not found"
