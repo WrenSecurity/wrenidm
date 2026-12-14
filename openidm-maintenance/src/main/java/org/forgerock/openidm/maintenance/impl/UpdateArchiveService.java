@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
- * Portions Copyright 2020 Wren Security
+ * Portions Copyright 2020-2026 Wren Security
  */
 package org.forgerock.openidm.maintenance.impl;
 
@@ -28,7 +28,6 @@ import org.forgerock.json.resource.RequestHandler;
 import org.forgerock.json.resource.ResourceException;
 import org.forgerock.json.resource.ResourceResponse;
 import org.forgerock.json.resource.Responses;
-import org.forgerock.openidm.core.IdentityServer;
 import org.forgerock.openidm.core.ServerConstants;
 import org.forgerock.openidm.maintenance.upgrade.UpdateException;
 import org.forgerock.openidm.maintenance.upgrade.UpdateManager;
@@ -62,7 +61,6 @@ public class UpdateArchiveService extends AbstractRequestHandler {
     @Override
     public Promise<ResourceResponse, ResourceException> handleRead(Context context, ReadRequest request) {
         final String archiveName = request.getResourcePathObject().get(0);
-        final Path archivePath = IdentityServer.getInstance().getInstallLocation().toPath().resolve("bin/update").resolve(archiveName);
         Path requestedFile = Paths.get("");
         Iterator<String> it = request.getResourcePathObject().tail(1).iterator();
         while (it.hasNext()) {
@@ -70,6 +68,7 @@ public class UpdateArchiveService extends AbstractRequestHandler {
         }
 
         try {
+            final Path archivePath = updateManager.getArchivePath(archiveName);
             final JsonValue fileContents = updateManager.getArchiveFile(archivePath, requestedFile);
             return Responses.newResourceResponse(null, null, fileContents).asPromise();
         } catch (UpdateException e) {

@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
- * Portions Copyright 2018-2024 Wren Security.
+ * Portions Copyright 2018-2026 Wren Security.
  */
 
 package org.forgerock.openidm.maintenance.upgrade;
@@ -27,11 +27,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.assertj.core.api.Assertions;
 import org.forgerock.json.JsonValue;
 import org.forgerock.openidm.core.IdentityServer;
@@ -370,5 +375,73 @@ public class UpdateManagerImplTest {
         updateThread.updateStaticFile(Paths.get(filePath));
 
         assertThat(updateEntry.getFiles().get(0)).stringAt("actionTaken").isEqualTo(actionTaken.name());
+    }
+
+    @Test
+    public void testGetArchiveFile() throws Exception {
+        Assertions.assertThat(newUpdateManager().getArchiveFile(createUpdateArchive(), Paths.get("conf/test.txt"))
+                .get("contents").asString()).isEqualTo("archived");
+    }
+
+    @DataProvider
+    public Object[][] pathsOutsideArchive() {
+        return new Object[][] {
+            { "../outside.txt" },
+            { "conf/../../outside.txt" },
+            { "../../../../../../../../etc/passwd" },
+            { "/etc/passwd" },
+        };
+    }
+
+    @Test(dataProvider = "pathsOutsideArchive")
+    public void testGetArchiveFileRejectsPathsOutsideArchive(String path) throws Exception {
+        final Path archive = createUpdateArchive();
+        Assertions.assertThatThrownBy(() -> newUpdateManager().getArchiveFile(archive, Paths.get(path)))
+                .isInstanceOf(UpdateException.class);
+    }
+
+    /** Create an update archive accepted by {@link #newUpdateManager()}, with a file inside and outside openidm/. */
+    private Path createUpdateArchive() throws Exception {
+        testConfig.add("origin", object(
+                field("product", UpdateManagerImpl.PRODUCT_NAME),
+                field("version", array(ServerConstants.getVersion()))));
+        final Path archive = Files.createTempDirectory("updateManagerImplTest").resolve("update.zip");
+        try (OutputStream out = Files.newOutputStream(archive); ZipOutputStream zip = new ZipOutputStream(out)) {
+            zip.putNextEntry(new ZipEntry("openidm/conf/test.txt"));
+            zip.write("archived".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+            // extracted next to the openidm root folder, so "../outside.txt" exists
+            zip.putNextEntry(new ZipEntry("outside.txt"));
+            zip.write("outside".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        return archive;
+    }
+
+    @Test
+    public void testGetArchivePath() throws Exception {
+        Assertions.assertThat(newUpdateManager().getArchivePath("update.zip"))
+                .isEqualTo(IdentityServer.getInstance().getInstallLocation().toPath()
+                        .resolve("bin/update/update.zip").normalize());
+    }
+
+    @DataProvider
+    public Object[][] invalidArchiveNames() {
+        return new Object[][] {
+            { null },
+            { "" },
+            { "." },
+            { ".." },
+            { "../update.zip" },
+            { "../../../tmp/update.zip" },
+            { "subdir/update.zip" },
+            { "/tmp/update.zip" },
+        };
+    }
+
+    @Test(dataProvider = "invalidArchiveNames")
+    public void testGetArchivePathRejectsInvalidNames(String archiveName) {
+        Assertions.assertThatThrownBy(() -> newUpdateManager().getArchivePath(archiveName))
+                .isInstanceOf(UpdateException.class);
     }
 }

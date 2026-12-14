@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.forgerock.openidm.maintenance.upgrade;
 
@@ -89,6 +90,15 @@ public interface UpdateManager {
      * @throws UpdateException
      */
     JsonValue getArchiveFile(Path archive, Path file) throws UpdateException;
+
+    /**
+     * Return the path of an update archive in the archive directory.
+     *
+     * @param archiveName file name of the archive
+     * @return path to the archive
+     * @throws UpdateException if the archive name is not a plain file name within the archive directory
+     */
+    Path getArchivePath(String archiveName) throws UpdateException;
 
     /**
      * Restart IDM now, interrupting a sleeping UpdateThread if it exists
