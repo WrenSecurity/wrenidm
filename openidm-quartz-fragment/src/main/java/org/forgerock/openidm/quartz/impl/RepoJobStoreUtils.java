@@ -2,7 +2,7 @@
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
  *
  * Copyright (c) 2012 ForgeRock AS. All Rights Reserved
- * Portions Copyright 2018 Wren Security.
+ * Portions Copyright 2018-2026 Wren Security.
  *
  * The contents of this file are subject to the terms
  * of the Common Development and Distribution License
@@ -26,14 +26,42 @@ package org.forgerock.openidm.quartz.impl;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputFilter;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
 
 import org.forgerock.util.encode.Base64;
 import org.quartz.JobPersistenceException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class RepoJobStoreUtils {
+
+    private static final Logger logger = LoggerFactory.getLogger(RepoJobStoreUtils.class);
+
+    /**
+     * Classes allowed in the serialized scheduler state: the Quartz job and trigger types used by the
+     * scheduler, its job classes and JDK value types. Everything else, such as the job classes shipped
+     * with Quartz, is rejected.
+     */
+    private static final ObjectInputFilter ALLOWED_CLASSES = ObjectInputFilter.Config.createFilter(
+            "org.quartz.JobDetail;org.quartz.JobDataMap;org.quartz.utils.DirtyFlagMap;"
+            + "org.quartz.utils.StringKeyDirtyFlagMap;org.quartz.Trigger;org.quartz.CronTrigger;"
+            + "org.quartz.SimpleTrigger;org.quartz.CronExpression;"
+            + "org.forgerock.openidm.quartz.impl.SchedulerServiceJob;"
+            + "org.forgerock.openidm.quartz.impl.StatefulSchedulerServiceJob;"
+            + "java.lang.*;java.util.*;java.math.*;sun.util.calendar.ZoneInfo;!*");
+
+    private static ObjectInputFilter.Status checkInput(ObjectInputFilter.FilterInfo info) {
+        final ObjectInputFilter.Status status = ALLOWED_CLASSES.checkInput(info);
+        if (status == ObjectInputFilter.Status.REJECTED) {
+            logger.warn("Rejected class {} in the scheduler state read from the repository",
+                    info.serialClass().getName());
+        }
+        return status;
+    }
+
     /**
      * Converts a serializable object into a String.
      * 
@@ -84,6 +112,7 @@ public class RepoJobStoreUtils {
             }
 
             ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(bytes));
+            ois.setObjectInputFilter(RepoJobStoreUtils::checkInput);
             Object o = ois.readObject();
             ois.close();
 
