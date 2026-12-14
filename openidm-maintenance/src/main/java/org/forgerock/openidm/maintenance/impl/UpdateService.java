@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2016 ForgeRock AS.
- * Portions Copyright 2020 Wren Security
+ * Portions Copyright 2020-2026 Wren Security
  */
 package org.forgerock.openidm.maintenance.impl;
 
@@ -23,7 +23,6 @@ import static org.forgerock.json.JsonValue.object;
 import static org.forgerock.json.resource.Responses.newActionResponse;
 
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Map;
 
@@ -185,17 +184,12 @@ public class UpdateService extends AbstractRequestHandler {
 
         try {
             return newActionResponse(updateManager.listRepoUpdates(
-                    archivePath(additionalParameters.get(ARCHIVE_NAME))
+                    updateManager.getArchivePath(additionalParameters.get(ARCHIVE_NAME))
             )).asPromise();
         } catch (UpdateException e) {
             return new InternalServerErrorException(e).asPromise();
         }
 
-    }
-
-    // FIXME - Seems like this should be in UpdateManager
-    public Path archivePath(String archiveName) {
-        return Paths.get(IdentityServer.getInstance().getInstallLocation() + ARCHIVE_DIRECTORY + archiveName);
     }
 
     private Promise<ActionResponse, ResourceException> handleListAvailable() {
@@ -212,7 +206,7 @@ public class UpdateService extends AbstractRequestHandler {
                 return new BadRequestException("Archive name not specified.").asPromise();
             }
             return newActionResponse(updateManager.report(
-                    archivePath(parameters.get(ARCHIVE_NAME)),
+                    updateManager.getArchivePath(parameters.get(ARCHIVE_NAME)),
                     IdentityServer.getInstance().getInstallLocation().toPath()
             )).asPromise();
         } catch (UpdateException e) {
@@ -241,7 +235,7 @@ public class UpdateService extends AbstractRequestHandler {
             }
 
             return newActionResponse(updateManager.upgrade(
-                    archivePath(parameters.get(ARCHIVE_NAME)),
+                    updateManager.getArchivePath(parameters.get(ARCHIVE_NAME)),
                     IdentityServer.getInstance().getInstallLocation().toPath(), userName
             )).asPromise();
         } catch (UpdateException e) {
@@ -252,7 +246,7 @@ public class UpdateService extends AbstractRequestHandler {
     private Promise<ActionResponse, ResourceException> handleLicense(Map<String, String> parameters) {
         try {
             return newActionResponse(updateManager.getLicense(
-                    archivePath(parameters.get(ARCHIVE_NAME))
+                    updateManager.getArchivePath(parameters.get(ARCHIVE_NAME))
             )).asPromise();
         } catch (UpdateException e) {
             return new InternalServerErrorException(e.getMessage(), e).asPromise();

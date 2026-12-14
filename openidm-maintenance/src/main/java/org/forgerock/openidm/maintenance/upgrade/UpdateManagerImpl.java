@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2016 ForgeRock AS.
- * Portions Copyright 2020-2024 Wren Security
+ * Portions Copyright 2020-2026 Wren Security
  */
 package org.forgerock.openidm.maintenance.upgrade;
 
@@ -307,7 +307,11 @@ public class UpdateManagerImpl implements UpdateManager {
                 throws E, IOException {
             // Not sure how I feel about this going off upgradeRoot
             // Are we NEVER going to have root folders other than "openidm" in the zip?
-            return UpdateManagerImpl.withInputStreamForPath(upgradeRoot.resolve(path), function);
+            final Path resolvedPath = upgradeRoot.resolve(path).normalize();
+            if (!resolvedPath.startsWith(upgradeRoot.normalize())) {
+                throw new IOException("Path '" + path + "' is outside of the archive.");
+            }
+            return UpdateManagerImpl.withInputStreamForPath(resolvedPath, function);
         }
     }
 
@@ -639,6 +643,21 @@ public class UpdateManagerImpl implements UpdateManager {
      */
     File[] getUpdateFiles() {
         return ARCHIVE_PATH.toFile().listFiles();
+    }
+
+    @Override
+    public Path getArchivePath(String archiveName) throws UpdateException {
+        if (archiveName == null) {
+            throw new UpdateException("Archive name not specified.");
+        }
+        final Path archiveDirectory =
+                IdentityServer.getInstance().getInstallLocation().toPath().resolve(ARCHIVE_PATH).normalize();
+        final Path archivePath = archiveDirectory.resolve(archiveName).normalize();
+        // Only plain file names within the archive directory are allowed
+        if (!archiveDirectory.equals(archivePath.getParent())) {
+            throw new UpdateException("Invalid archive name: " + archiveName);
+        }
+        return archivePath;
     }
 
     @Override
