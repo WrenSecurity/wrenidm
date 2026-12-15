@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
- * Portions Copyright 2024 Wren Security
+ * Portions Copyright 2024-2026 Wren Security
  */
 
 /**
@@ -23,7 +23,8 @@
   "effectiveRolesTest",
   "temporalConstraintsTest",
   "conditionalRolesTest",
-  "managedPatchHelperTest"]
+  "managedPatchHelperTest",
+  "policyTest"]
     .forEach(function (module) {
         require (module).test();
     });
