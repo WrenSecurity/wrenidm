@@ -62,6 +62,7 @@ import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.ConfigurationPolicy;
 import org.osgi.service.component.annotations.Deactivate;
+import org.osgi.service.http.whiteboard.HttpWhiteboardConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -250,9 +251,10 @@ public class ServletRegistrationSingleton implements ServletRegistration {
         whiteboardProps.put("osgi.http.whiteboard.filter.name", filterClass);
         whiteboardProps.put("osgi.http.whiteboard.filter.dispatcher",
                 new String[] { "REQUEST", "FORWARD", "INCLUDE", "ERROR" });
-        // Pass init params as servlet.init.* properties for the whiteboard
+        // Pass init params as filter.init.* properties for the whiteboard
         for (Map.Entry<String, String> entry : initParams.entrySet()) {
-            whiteboardProps.put("servlet.init." + entry.getKey(), entry.getValue());
+            whiteboardProps.put(HttpWhiteboardConstants.HTTP_WHITEBOARD_FILTER_INIT_PARAM_PREFIX
+                    + entry.getKey(), entry.getValue());
         }
         ServiceRegistration<Filter> registration = bundleContext.registerService(
                 Filter.class, proxiedFilter, whiteboardProps);
