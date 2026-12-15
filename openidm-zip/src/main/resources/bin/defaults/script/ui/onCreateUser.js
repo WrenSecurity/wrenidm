@@ -56,25 +56,15 @@
             return;
         }
 
-        const configuredProviders = (() => {
-            try {
-                return openidm.read('identityProviders');
-            } catch (e) {
-                return null;
-            }
-        })();
-        const enabledProviderNames = (configuredProviders && configuredProviders.providers)
-            ? configuredProviders.providers.map(provider => provider.name) : [];
+        const _ = require("lib/lodash");
 
-        object.idps = Object.keys(object.idpData).filter(function (provider) {
-            // filter on which identity providers have been enabled
-            return object.idpData[provider].enabled !== false && enabledProviderNames.includes(provider);
-        }).map(function (provider) {
-            // creates an entry in managed/idpData, returns entry ref to be associated with a managed user
-            // so that the relationship can be created
-            openidm.create("managed/" + provider, object.idpData[provider].subject, object.idpData[provider].rawProfile);
+        object.idps = require("ui/idpData").getLinkableEntries(object.idpData).map(entry => {
+            // creates an entry in managed/{provider}, returns entry ref to be associated with a managed user
+            // so that the relationship can be created; the relationship is defined by the ref only
+            openidm.create("managed/" + entry.provider, entry.subject,
+                _.omit(entry.rawProfile, ["_id", "_rev", "user"]));
             return {
-                _ref: "managed/" + provider + "/" + object.idpData[provider].subject
+                _ref: "managed/" + entry.provider + "/" + entry.subject
             };
         });
     };

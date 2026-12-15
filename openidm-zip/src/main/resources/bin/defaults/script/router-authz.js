@@ -472,6 +472,16 @@ function isSelfServiceRequest() {
     return (context.current.name === "selfservice");
 }
 
+/**
+ * Determines whether self-service registration uses the social user details stage, which sets
+ * the identity provider data of the registered user from the identity provider profile.
+ * @returns {Boolean} true if the registration configuration contains the social user details stage
+ */
+function isSocialRegistrationEnabled() {
+    var registrationConfig = openidm.read("config/selfservice/registration");
+    return !!registrationConfig && _.some(registrationConfig.stageConfigs, { "name": "socialUserDetails" });
+}
+
 function isAJAXRequest() {
     var headers = context.http.headers;
 

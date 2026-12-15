@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 
 (function () {
@@ -48,24 +49,21 @@
         // compare it with the existing idp relationships
         if (object.idpData) {
 
-            Object.keys(object.idpData).filter(function (provider) {
-                var subject = object.idpData[provider].subject,
+            require("ui/idpData").getLinkableEntries(object.idpData).filter(function(entry) {
                 // looks for any existing relationship which matches the current subject and provider
                 // within the current managed user object
-                    doesNotExist = existingIDPRelationships.result.filter(function (existingRelationship) {
-                            return existingRelationship._ref === "managed/" + provider + "/" + subject;
-                        }).length === 0;
-
-                // current provider has to be enabled AND not exist already
-                return object.idpData[provider].enabled !== false && doesNotExist;
-            }).forEach(function (provider) {
-                // creates a relationship between managed/user/${id} and managed/${provider}
-                openidm.create("managed/" + provider, object.idpData[provider].subject,
-                    _.extend({
+                return existingIDPRelationships.result.filter(function(existingRelationship) {
+                    return existingRelationship._ref === "managed/" + entry.provider + "/" + entry.subject;
+                }).length === 0;
+            }).forEach(function(entry) {
+                // creates a relationship between managed/user/${id} and managed/${provider};
+                // the relationship to the current user takes precedence over the raw profile
+                openidm.create("managed/" + entry.provider, entry.subject,
+                    _.extend(_.omit(entry.rawProfile, ["_id", "_rev"]), {
                         "user" : {
                             _ref: "managed/user/" + object._id
                         }
-                    }, object.idpData[provider].rawProfile));
+                    }));
             });
 
             // determines if a relationship needs to be removed by filtering on the following :
