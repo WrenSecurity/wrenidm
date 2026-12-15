@@ -2,6 +2,7 @@
  * DO NOT ALTER OR REMOVE COPYRIGHT NOTICES OR THIS HEADER.
  *
  * Copyright (c) 2012-2016 ForgeRock AS. All Rights Reserved
+ * Portions Copyright 2026 Wren Security.
  *
  * The contents of this file are subject to the terms
  * of the Common Development and Distribution License
@@ -380,7 +381,7 @@ policyImpl = (function (){
             }),
             isNonEmptyString = (typeof(value) === "string" && value.length),
             valuePassesRegexp = (function (v) {
-                var testResult = isNonEmptyString ? pattern.test(v) : false;
+                var testResult = isNonEmptyString ? (v.length <= 254 && pattern.test(v)) : false;
                 return testResult;
             }(value));
 
@@ -418,7 +419,7 @@ policyImpl = (function (){
                     fullObject[fieldArray[i]] = fullObject_server[fieldArray[i]];
                 }
 
-                if (typeof(fullObject[fieldArray[i]]) === "string" && value.match(fullObject[fieldArray[i]])) {
+                if (typeof(fullObject[fieldArray[i]]) === "string" && value.indexOf(fullObject[fieldArray[i]]) !== -1) {
                     return [{"policyRequirement": "CANNOT_CONTAIN_OTHERS", params: {"disallowedFields": fieldArray[i]}}];
                 }
             }
