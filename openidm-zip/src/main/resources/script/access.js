@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2011-2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 // A configuration for allowed HTTP requests. Each entry in the configuration contains a pattern
 // to match against the incoming request ID and, in the event of a match, the associated roles,
@@ -133,7 +134,7 @@ var httpAccessConfig =
             "roles"     : "openidm-reg",
             "methods"   : "create",
             "actions"   : "*",
-            "customAuthz" : "checkIfUIIsEnabled('selfRegistration') && isSelfServiceRequest() && onlyEditableManagedObjectProperties('user', ['idpData'])"
+            "customAuthz" : "checkIfUIIsEnabled('selfRegistration') && isSelfServiceRequest() && onlyEditableManagedObjectProperties('user', isSocialRegistrationEnabled() ? ['idpData'] : [])"
         },
         {
             "pattern"   : "managed/user",
@@ -154,7 +155,7 @@ var httpAccessConfig =
             "roles"     : "*",
             "methods"   : "patch,action",
             "actions"   : "patch",
-            "customAuthz" : "checkIfUIIsEnabled('passwordReset') && isSelfServiceRequest() && onlyEditableManagedObjectProperties('user', ['idpData'])"
+            "customAuthz" : "checkIfUIIsEnabled('passwordReset') && isSelfServiceRequest() && onlyEditableManagedObjectProperties('user', [])"
         },
         {
             "pattern"   : "external/email",
